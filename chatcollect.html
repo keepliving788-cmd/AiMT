@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatCollect - AI Interactive Data Collection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --secondary-color: #6366f1;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --chat-user-bg: #4f46e5;
+            --chat-ai-bg: #f1f5f9;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-tab {
+            padding: 0.75rem 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: var(--primary-color);
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .module {
+            display: none;
+        }
+
+        .module.active {
+            display: block;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Button Styles */
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-color);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.8125rem;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.9375rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* Field Configuration Module */
+        .field-config-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 1.5rem;
+        }
+
+        .field-list {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .field-list-header {
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+
+        .field-list-content {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .field-item {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .field-item:hover {
+            background: var(--bg-color);
+        }
+
+        .field-item.active {
+            background: rgba(79, 70, 229, 0.1);
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .field-item-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--bg-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .field-item-info {
+            flex: 1;
+        }
+
+        .field-item-name {
+            font-weight: 500;
+            font-size: 0.9375rem;
+        }
+
+        .field-item-type {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .field-item-required {
+            font-size: 0.6875rem;
+            padding: 0.125rem 0.5rem;
+            background: var(--danger-color);
+            color: white;
+            border-radius: 4px;
+        }
+
+        /* Field Editor */
+        .field-editor {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        .field-editor-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .validation-rules {
+            background: var(--bg-color);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .validation-rule-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+        }
+
+        .validation-rule-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary-color);
+        }
+
+        /* Chat Module */
+        .chat-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 1.5rem;
+            height: calc(100vh - 140px);
+        }
+
+        .chat-main {
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .chat-avatar {
+            width: 45px;
+            height: 45px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .chat-header-info h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .chat-header-info span {
+            font-size: 0.8125rem;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            max-width: 80%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-user {
+            align-self: flex-end;
+        }
+
+        .message-ai {
+            align-self: flex-start;
+        }
+
+        .message-content {
+            padding: 1rem 1.25rem;
+            border-radius: 16px;
+            font-size: 0.9375rem;
+            line-height: 1.5;
+        }
+
+        .message-user .message-content {
+            background: var(--chat-user-bg);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-ai .message-content {
+            background: var(--chat-ai-bg);
+            color: var(--text-primary);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 0.6875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+            text-align: right;
+        }
+
+        .message-ai .message-time {
+            text-align: left;
+        }
+
+        /* Upload Preview */
+        .upload-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .upload-item {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid var(--border-color);
+        }
+
+        .upload-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .upload-item-file {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-color);
+            font-size: 0.625rem;
+            text-align: center;
+            padding: 0.25rem;
+        }
+
+        .upload-item-file span:first-child {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .upload-item-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 20px;
+            height: 20px;
+            background: var(--danger-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Option Buttons in Chat */
+        .option-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .option-btn {
+            padding: 0.5rem 1rem;
+            background: white;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8125rem;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover, .option-btn.selected {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        /* Chat Input Area */
+        .chat-input-area {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            background: white;
+        }
+
+        .chat-input-tools {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .tool-btn {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.125rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .tool-btn:hover {
+            background: var(--border-color);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 0.875rem 1.25rem;
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            font-size: 0.9375rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            background: var(--primary-color);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        /* Data Preview Panel */
+        .data-preview {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .data-preview-header {
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .data-preview-header h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .data-preview-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .preview-section {
+            margin-bottom: 1.25rem;
+        }
+
+        .preview-section-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .preview-field {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0.75rem;
+            background: var(--bg-color);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .preview-field-label {
+            color: var(--text-secondary);
+            font-size: 0.8125rem;
+        }
+
+        .preview-field-value {
+            font-weight: 500;
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+
+        .preview-field-value.empty {
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .preview-field-value.success {
+            color: var(--success-color);
+        }
+
+        .preview-field-edit {
+            width: 24px;
+            height: 24px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            margin-left: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .preview-field-edit:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Confidence Badge */
+        .confidence-badge {
+            font-size: 0.6875rem;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+        }
+
+        .confidence-high {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+        }
+
+        .confidence-medium {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning-color);
+        }
+
+        .confidence-low {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+
+        /* Image Preview in Data Panel */
+        .preview-images {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .preview-image-item {
+            width: 70px;
+            height: 70px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid var(--border-color);
+            position: relative;
+        }
+
+        .preview-image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-image-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            font-size: 0.625rem;
+            padding: 0.125rem;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Map Selection */
+        .map-container {
+            background: var(--bg-color);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 0.75rem;
+        }
+
+        .map-placeholder {
+            height: 150px;
+            background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--primary-color);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .map-placeholder:hover {
+            transform: scale(1.02);
+        }
+
+        .map-placeholder span {
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        .location-selects {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .location-selects select {
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.8125rem;
+        }
+
+        /* Submit Area */
+        .submit-area {
+            padding: 1rem 1.5rem;
+            background: var(--bg-color);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .submit-area .btn {
+            flex: 1;
+        }
+
+        /* Progress Indicator */
+        .progress-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(79, 70, 229, 0.1);
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+        }
+
+        .progress-indicator span {
+            font-size: 0.8125rem;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--primary-color);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.75rem 1rem;
+            background: var(--chat-ai-bg);
+            border-radius: 16px;
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            background: var(--bg-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.125rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        /* Toast Notification */
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            padding: 1rem 1.5rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease;
+            min-width: 280px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast-success { border-left: 4px solid var(--success-color); }
+        .toast-error { border-left: 4px solid var(--danger-color); }
+        .toast-warning { border-left: 4px solid var(--warning-color); }
+
+        .toast-icon {
+            font-size: 1.25rem;
+        }
+
+        .toast-success .toast-icon { color: var(--success-color); }
+        .toast-error .toast-icon { color: var(--danger-color); }
+        .toast-warning .toast-icon { color: var(--warning-color); }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .chat-container {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+
+            .data-preview {
+                max-height: 400px;
+            }
+
+            .field-config-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .nav-tabs {
+                width: 100%;
+            }
+
+            .nav-tab {
+                flex: 1;
+                text-align: center;
+            }
+
+            .location-selects {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Hidden file inputs */
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">🤖</div>
+            <span>ChatCollect</span>
+        </div>
+        <nav class="nav-tabs">
+            <button class="nav-tab active" onclick="switchModule('config')">📋 Field Configuration</button>
+            <button class="nav-tab" onclick="switchModule('collect')">💬 Data Collection</button>
+        </nav>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-container">
+        <!-- Module 1: Field Configuration -->
+        <div id="config-module" class="module active">
+            <div class="field-config-grid">
+                <!-- Field List -->
+                <div class="field-list">
+                    <div class="field-list-header">
+                        <h3>📑 Collection Fields</h3>
+                    </div>
+                    <div class="field-list-content" id="field-list">
+                        <!-- Fields will be populated by JavaScript -->
+                    </div>
+                    <div style="padding: 1rem;">
+                        <button class="btn btn-primary" style="width: 100%;" onclick="addNewField()">
+                            ➕ Add New Field
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Field Editor -->
+                <div class="field-editor" id="field-editor">
+                    <div class="field-editor-header">
+                        <h3 id="editor-title">✏️ Edit Field</h3>
+                        <button class="btn btn-danger btn-sm" onclick="deleteCurrentField()">🗑️ Delete</button>
+                    </div>
+                    <form id="field-form">
+                        <div class="form-group">
+                            <label class="form-label">Field Name</label>
+                            <input type="text" class="form-input" id="field-name" placeholder="e.g., Registration Number">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Field Type</label>
+                            <select class="form-select" id="field-type" onchange="toggleFieldOptions()">
+                                <option value="text">📝 Text Input</option>
+                                <option value="textarea">📄 Multi-line Text</option>
+                                <option value="select">📋 Dropdown Select</option>
+                                <option value="image">🖼️ Image Upload</option>
+                                <option value="file">📁 File Upload</option>
+                                <option value="location">📍 Location</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" id="field-category">
+                                <option value="basic">Basic Information</option>
+                                <option value="business">Business Details</option>
+                                <option value="documents">Documents & Photos</option>
+                                <option value="location">Location Information</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="options-group" style="display: none;">
+                            <label class="form-label">Options (one per line)</label>
+                            <textarea class="form-textarea" id="field-options" placeholder="Option 1&#10;Option 2&#10;Option 3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">AI Parsing Keywords</label>
+                            <input type="text" class="form-input" id="field-keywords" placeholder="e.g., reg no, registration, license number">
+                            <small style="color: var(--text-secondary); font-size: 0.75rem;">Keywords to help AI identify this field from user input</small>
+                        </div>
+                        <div class="validation-rules">
+                            <h4 style="font-size: 0.875rem; margin-bottom: 0.75rem;">📏 Validation Rules</h4>
+                            <div class="validation-rule-item">
+                                <input type="checkbox" id="rule-required">
+                                <label for="rule-required">Required field</label>
+                            </div>
+                            <div class="validation-rule-item">
+                                <input type="checkbox" id="rule-minlength">
+                                <label for="rule-minlength">Min length:</label>
+                                <input type="number" class="form-input" style="width: 80px; padding: 0.375rem;" id="minlength-value" value="0">
+                            </div>
+                            <div class="validation-rule-item">
+                                <input type="checkbox" id="rule-maxlength">
+                                <label for="rule-maxlength">Max length:</label>
+                                <input type="number" class="form-input" style="width: 80px; padding: 0.375rem;" id="maxlength-value" value="100">
+                            </div>
+                            <div class="validation-rule-item">
+                                <input type="checkbox" id="rule-pattern">
+                                <label for="rule-pattern">Pattern:</label>
+                                <select class="form-select" style="width: 150px; padding: 0.375rem;" id="pattern-value">
+                                    <option value="">None</option>
+                                    <option value="email">Email</option>
+                                    <option value="phone">Phone Number</option>
+                                    <option value="number">Numbers Only</option>
+                                    <option value="alphanumeric">Alphanumeric</option>
+                                    <option value="custom">Custom Regex</option>
+                                </select>
+                            </div>
+                            <div class="validation-rule-item" id="custom-pattern-group" style="display: none;">
+                                <label>Custom Regex:</label>
+                                <input type="text" class="form-input" style="flex: 1; padding: 0.375rem;" id="custom-pattern" placeholder="^[A-Z]{2}[0-9]{6}$">
+                            </div>
+                        </div>
+                        <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem;">
+                            <button type="button" class="btn btn-primary" onclick="saveField()">💾 Save Field</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetForm()">↩️ Reset</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Module 2: Data Collection -->
+        <div id="collect-module" class="module">
+            <div class="chat-container">
+                <!-- Chat Main Area -->
+                <div class="chat-main">
+                    <div class="chat-header">
+                        <div class="chat-avatar">🤖</div>
+                        <div class="chat-header-info">
+                            <h3>AI Collection Assistant</h3>
+                            <span>Ready to help you collect customer information</span>
+                        </div>
+                    </div>
+
+                    <div class="chat-messages" id="chat-messages">
+                        <!-- Messages will be populated by JavaScript -->
+                    </div>
+
+                    <div class="chat-input-area">
+                        <div id="upload-preview-area" class="upload-preview" style="display: none;">
+                            <!-- Upload previews will be shown here -->
+                        </div>
+                        <div class="chat-input-tools">
+                            <button class="tool-btn" onclick="triggerImageUpload()" title="Upload Image">🖼️</button>
+                            <button class="tool-btn" onclick="triggerFileUpload()" title="Upload File">📎</button>
+                            <button class="tool-btn" onclick="showLocationPicker()" title="Select Location">📍</button>
+                            <button class="tool-btn" onclick="pasteFromClipboard()" title="Paste from Clipboard">📋</button>
+                        </div>
+                        <div class="chat-input-wrapper">
+                            <input type="text" class="chat-input" id="chat-input" placeholder="Type customer information or upload files..." onkeypress="handleInputKeypress(event)">
+                            <button class="send-btn" onclick="sendMessage()">➤</button>
+                        </div>
+                    </div>
+
+                    <!-- Hidden file inputs -->
+                    <input type="file" id="image-input" class="hidden-input" accept="image/*" multiple onchange="handleImageUpload(event)">
+                    <input type="file" id="file-input" class="hidden-input" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple onchange="handleFileUpload(event)">
+                </div>
+
+                <!-- Data Preview Panel -->
+                <div class="data-preview">
+                    <div class="data-preview-header">
+                        <h3>📊 Collected Data Preview</h3>
+                    </div>
+                    <div class="data-preview-content" id="data-preview-content">
+                        <!-- Preview content will be populated by JavaScript -->
+                    </div>
+                    <div class="submit-area">
+                        <button class="btn btn-secondary" onclick="clearAllData()">🗑️ Clear All</button>
+                        <button class="btn btn-success" onclick="submitData()">✅ Submit to CRM</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Location Picker Modal -->
+    <div class="modal-overlay" id="location-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>📍 Select Location</h3>
+                <button class="modal-close" onclick="closeLocationModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="map-placeholder" onclick="simulateMapClick()">
+                    🗺️
+                    <span>Click to select location on map</span>
+                </div>
+                <div class="location-selects">
+                    <select id="location-country" onchange="updateRegions()">
+                        <option value="">Select Country</option>
+                        <option value="US">United States</option>
+                        <option value="UK">United Kingdom</option>
+                        <option value="CN">China</option>
+                        <option value="JP">Japan</option>
+                        <option value="DE">Germany</option>
+                        <option value="FR">France</option>
+                        <option value="AU">Australia</option>
+                        <option value="SG">Singapore</option>
+                    </select>
+                    <select id="location-region">
+                        <option value="">Select Region</option>
+                    </select>
+                    <input type="text" class="form-input" id="location-postal" placeholder="Postal Code" style="padding: 0.5rem;">
+                </div>
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label class="form-label">Detailed Address</label>
+                    <textarea class="form-textarea" id="location-address" placeholder="Street address, building, floor..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeLocationModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmLocation()">Confirm Location</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Field Modal -->
+    <div class="modal-overlay" id="edit-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="edit-modal-title">Edit Field Value</h3>
+                <button class="modal-close" onclick="closeEditModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" id="edit-modal-label">Field Name</label>
+                    <input type="text" class="form-input" id="edit-modal-input">
+                    <select class="form-select" id="edit-modal-select" style="display: none;"></select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmEdit()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // ============================================
+        // Data Definitions
+        // ============================================
+
+        // Default field configurations
+        let fieldConfigs = [
+            // Basic Information
+            { id: 1, name: 'Registration Number', type: 'text', category: 'basic', keywords: 'reg no, registration, business registration, license number, company number', required: true, minLength: 5, maxLength: 20, pattern: 'alphanumeric' },
+            { id: 2, name: 'Owner Name', type: 'text', category: 'basic', keywords: 'owner, proprietor, director, manager, name', required: true, minLength: 2, maxLength: 100 },
+            { id: 3, name: 'Contact Phone', type: 'text', category: 'basic', keywords: 'phone, tel, telephone, mobile, contact number', required: true, pattern: 'phone' },
+            { id: 4, name: 'Email Address', type: 'text', category: 'basic', keywords: 'email, e-mail, mail', required: false, pattern: 'email' },
+
+            // Business Details
+            { id: 5, name: 'Business Industry', type: 'select', category: 'business', keywords: 'industry, sector, business type, category', required: true, options: ['Retail - General', 'Retail - Fashion/Footwear', 'Retail - Electronics', 'Food & Beverage', 'Healthcare', 'Technology', 'Manufacturing', 'Construction', 'Financial Services', 'Education', 'Transportation', 'Other'] },
+            { id: 6, name: 'Registration Type', type: 'select', category: 'business', keywords: 'type, company type, business entity, structure', required: true, options: ['Enterprise', 'Partnership', 'Sole Proprietorship', 'Limited Liability Company', 'Corporation', 'Non-Profit Organization'] },
+            { id: 7, name: 'ID Type', type: 'select', category: 'business', keywords: 'id type, identification, document type', required: true, options: ['Passport', 'National ID Card', 'Driver License', 'Business License', 'Tax ID'] },
+            { id: 8, name: 'ID Number', type: 'text', category: 'business', keywords: 'id number, passport number, license number, identification number', required: true, minLength: 5, maxLength: 30 },
+
+            // Documents & Photos
+            { id: 9, name: 'Business License Photo', type: 'image', category: 'documents', keywords: 'business license, license photo, registration certificate', required: true },
+            { id: 10, name: 'Interior Photo', type: 'image', category: 'documents', keywords: 'interior, inside, shop interior, store interior', required: false },
+            { id: 11, name: 'Exterior Photo', type: 'image', category: 'documents', keywords: 'exterior, outside, storefront, facade', required: false },
+            { id: 12, name: 'Account Verification Document', type: 'file', category: 'documents', keywords: 'account verification, bank statement, verification document', required: true },
+
+            // Location Information
+            { id: 13, name: 'Country', type: 'select', category: 'location', keywords: 'country, nation', required: true, options: ['United States', 'United Kingdom', 'China', 'Japan', 'Germany', 'France', 'Australia', 'Singapore'] },
+            { id: 14, name: 'Region/State', type: 'text', category: 'location', keywords: 'region, state, province, area', required: true },
+            { id: 15, name: 'City', type: 'text', category: 'location', keywords: 'city, town', required: true },
+            { id: 16, name: 'Postal Code', type: 'text', category: 'location', keywords: 'postal code, zip code, postcode, zip', required: true, pattern: 'alphanumeric' },
+            { id: 17, name: 'Street Address', type: 'textarea', category: 'location', keywords: 'address, street, road, building', required: true }
+        ];
+
+        // Collected data storage
+        let collectedData = {};
+        let pendingUploads = [];
+        let currentEditField = null;
+        let currentSelectedField = null;
+        let nextFieldId = 18;
+
+        // Region data
+        const regionData = {
+            'US': ['California', 'New York', 'Texas', 'Florida', 'Washington', 'Illinois'],
+            'UK': ['England', 'Scotland', 'Wales', 'Northern Ireland'],
+            'CN': ['Beijing', 'Shanghai', 'Guangdong', 'Zhejiang', 'Jiangsu', 'Sichuan'],
+            'JP': ['Tokyo', 'Osaka', 'Kyoto', 'Hokkaido', 'Okinawa'],
+            'DE': ['Bavaria', 'Berlin', 'Hamburg', 'North Rhine-Westphalia'],
+            'FR': ['Île-de-France', 'Provence', 'Normandy', 'Brittany'],
+            'AU': ['New South Wales', 'Victoria', 'Queensland', 'Western Australia'],
+            'SG': ['Central Region', 'East Region', 'North Region', 'West Region']
+        };
+
+        // ============================================
+        // Module Switching
+        // ============================================
+
+        function switchModule(module) {
+            document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.module').forEach(mod => mod.classList.remove('active'));
+
+            if (module === 'config') {
+                document.querySelector('.nav-tab:nth-child(1)').classList.add('active');
+                document.getElementById('config-module').classList.add('active');
+            } else {
+                document.querySelector('.nav-tab:nth-child(2)').classList.add('active');
+                document.getElementById('collect-module').classList.add('active');
+            }
+        }
+
+        // ============================================
+        // Field Configuration Module
+        // ============================================
+
+        function renderFieldList() {
+            const container = document.getElementById('field-list');
+            const categories = {
+                'basic': '📋 Basic Information',
+                'business': '🏢 Business Details',
+                'documents': '📄 Documents & Photos',
+                'location': '📍 Location Information'
+            };
+
+            let html = '';
+            for (const [catKey, catName] of Object.entries(categories)) {
+                const fields = fieldConfigs.filter(f => f.category === catKey);
+                if (fields.length > 0) {
+                    html += `<div style="padding: 0.5rem 1rem; background: var(--bg-color); font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">${catName}</div>`;
+                    fields.forEach(field => {
+                        const typeIcons = { text: '📝', textarea: '📄', select: '📋', image: '🖼️', file: '📁', location: '📍' };
+                        html += `
+                            <div class="field-item ${currentSelectedField === field.id ? 'active' : ''}" onclick="selectField(${field.id})">
+                                <div class="field-item-icon">${typeIcons[field.type] || '📝'}</div>
+                                <div class="field-item-info">
+                                    <div class="field-item-name">${field.name}</div>
+                                    <div class="field-item-type">${field.type.charAt(0).toUpperCase() + field.type.slice(1)}</div>
+                                </div>
+                                ${field.required ? '<span class="field-item-required">Required</span>' : ''}
+                            </div>
+                        `;
+                    });
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function selectField(fieldId) {
+            currentSelectedField = fieldId;
+            const field = fieldConfigs.find(f => f.id === fieldId);
+            if (!field) return;
+
+            document.getElementById('field-name').value = field.name;
+            document.getElementById('field-type').value = field.type;
+            document.getElementById('field-category').value = field.category;
+            document.getElementById('field-keywords').value = field.keywords || '';
+            document.getElementById('field-options').value = (field.options || []).join('\n');
+
+            document.getElementById('rule-required').checked = field.required || false;
+            document.getElementById('rule-minlength').checked = !!field.minLength;
+            document.getElementById('minlength-value').value = field.minLength || 0;
+            document.getElementById('rule-maxlength').checked = !!field.maxLength;
+            document.getElementById('maxlength-value').value = field.maxLength || 100;
+            document.getElementById('rule-pattern').checked = !!field.pattern;
+            document.getElementById('pattern-value').value = field.pattern || '';
+
+            toggleFieldOptions();
+            renderFieldList();
+        }
+
+        function toggleFieldOptions() {
+            const type = document.getElementById('field-type').value;
+            document.getElementById('options-group').style.display = type === 'select' ? 'block' : 'none';
+        }
+
+        function addNewField() {
+            currentSelectedField = null;
+            resetForm();
+            document.getElementById('editor-title').textContent = '➕ Add New Field';
+            showToast('Ready to add new field', 'success');
+        }
+
+        function saveField() {
+            const name = document.getElementById('field-name').value.trim();
+            if (!name) {
+                showToast('Field name is required', 'error');
+                return;
+            }
+
+            const fieldData = {
+                name: name,
+                type: document.getElementById('field-type').value,
+                category: document.getElementById('field-category').value,
+                keywords: document.getElementById('field-keywords').value,
+                required: document.getElementById('rule-required').checked,
+                minLength: document.getElementById('rule-minlength').checked ? parseInt(document.getElementById('minlength-value').value) : null,
+                maxLength: document.getElementById('rule-maxlength').checked ? parseInt(document.getElementById('maxlength-value').value) : null,
+                pattern: document.getElementById('rule-pattern').checked ? document.getElementById('pattern-value').value : null
+            };
+
+            if (fieldData.type === 'select') {
+                fieldData.options = document.getElementById('field-options').value.split('\n').filter(o => o.trim());
+            }
+
+            if (currentSelectedField) {
+                const index = fieldConfigs.findIndex(f => f.id === currentSelectedField);
+                fieldData.id = currentSelectedField;
+                fieldConfigs[index] = fieldData;
+                showToast('Field updated successfully', 'success');
+            } else {
+                fieldData.id = nextFieldId++;
+                fieldConfigs.push(fieldData);
+                currentSelectedField = fieldData.id;
+                showToast('Field added successfully', 'success');
+            }
+
+            renderFieldList();
+            updateDataPreview();
+        }
+
+        function deleteCurrentField() {
+            if (!currentSelectedField) return;
+
+            if (confirm('Are you sure you want to delete this field?')) {
+                fieldConfigs = fieldConfigs.filter(f => f.id !== currentSelectedField);
+                currentSelectedField = null;
+                resetForm();
+                renderFieldList();
+                showToast('Field deleted', 'warning');
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('field-form').reset();
+            document.getElementById('editor-title').textContent = '✏️ Edit Field';
+            toggleFieldOptions();
+        }
+
+        // Pattern change handler
+        document.getElementById('pattern-value')?.addEventListener('change', function() {
+            document.getElementById('custom-pattern-group').style.display = this.value === 'custom' ? 'flex' : 'none';
+        });
+
+        // ============================================
+        // Chat Collection Module
+        // ============================================
+
+        function initChat() {
+            addAIMessage(`Hello! 👋 I'm your AI Collection Assistant. I'll help you collect customer information for CRM entry.
+
+You can:
+• **Type text** - I'll extract registration numbers, names, contacts, etc.
+• **Upload images** 🖼️ - Business licenses, interior/exterior photos
+• **Upload files** 📎 - Verification documents, contracts
+• **Select location** 📍 - Country, region, and address
+
+Let's start! Please share the customer information you have.`);
+        }
+
+        function addAIMessage(content, options = null) {
+            const container = document.getElementById('chat-messages');
+            const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+            let optionsHtml = '';
+            if (options && options.length > 0) {
+                optionsHtml = '<div class="option-buttons">' +
+                    options.map(opt => `<button class="option-btn" onclick="selectOption('${opt.field}', '${opt.value}')">${opt.label}</button>`).join('') +
+                    '</div>';
+            }
+
+            const messageHtml = `
+                <div class="message message-ai">
+                    <div class="message-content">${content.replace(/\n/g, '<br>')}${optionsHtml}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+            container.innerHTML += messageHtml;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function addUserMessage(content, uploads = []) {
+            const container = document.getElementById('chat-messages');
+            const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+            let uploadHtml = '';
+            if (uploads.length > 0) {
+                uploadHtml = '<div class="upload-preview" style="margin-top: 0.5rem;">';
+                uploads.forEach(upload => {
+                    if (upload.type === 'image') {
+                        uploadHtml += `<div class="upload-item"><img src="${upload.preview}" alt="${upload.name}"></div>`;
+                    } else {
+                        uploadHtml += `<div class="upload-item upload-item-file"><span>📄</span><span>${upload.name.substring(0, 10)}...</span></div>`;
+                    }
+                });
+                uploadHtml += '</div>';
+            }
+
+            const messageHtml = `
+                <div class="message message-user">
+                    <div class="message-content">${content}${uploadHtml}</div>
+                    <div class="message-time">${time}</div>
+                </div>
+            `;
+            container.innerHTML += messageHtml;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML += `
+                <div class="message message-ai" id="typing-indicator">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        function handleInputKeypress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                sendMessage();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+
+            if (!text && pendingUploads.length === 0) return;
+
+            // Add user message
+            addUserMessage(text || 'Uploaded files', [...pendingUploads]);
+            input.value = '';
+            clearUploadPreviews();
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            // Simulate AI processing
+            setTimeout(() => {
+                hideTypingIndicator();
+                processUserInput(text, pendingUploads);
+                pendingUploads = [];
+            }, 1500);
+        }
+
+        function processUserInput(text, uploads) {
+            let parsedFields = [];
+            let suggestions = [];
+
+            // Parse text input
+            if (text) {
+                parsedFields = parseTextInput(text);
+            }
+
+            // Parse uploads
+            uploads.forEach(upload => {
+                if (upload.type === 'image') {
+                    const imageFields = parseImageUpload(upload);
+                    parsedFields = [...parsedFields, ...imageFields];
+                } else {
+                    const fileFields = parseFileUpload(upload);
+                    parsedFields = [...parsedFields, ...fileFields];
+                }
+            });
+
+            // Generate suggestions based on parsed data
+            suggestions = generateSuggestions(parsedFields);
+
+            // Update collected data
+            parsedFields.forEach(field => {
+                collectedData[field.fieldId] = {
+                    value: field.value,
+                    confidence: field.confidence,
+                    source: field.source
+                };
+            });
+
+            // Build response
+            let response = '';
+            if (parsedFields.length > 0) {
+                response = `✅ I've extracted the following information:\n\n`;
+                parsedFields.forEach(field => {
+                    const config = fieldConfigs.find(f => f.id === field.fieldId);
+                    const confidenceEmoji = field.confidence === 'high' ? '🟢' : field.confidence === 'medium' ? '🟡' : '🔴';
+                    response += `• **${config?.name || field.fieldName}**: ${field.value} ${confidenceEmoji}\n`;
+                });
+            }
+
+            if (suggestions.length > 0) {
+                response += `\n📌 Based on the information, I suggest:\n`;
+                suggestions.forEach(s => {
+                    response += `• ${s.message}\n`;
+                });
+            }
+
+            // Check completion status
+            const requiredFields = fieldConfigs.filter(f => f.required);
+            const completedRequired = requiredFields.filter(f => collectedData[f.id]?.value);
+            const progress = Math.round((completedRequired.length / requiredFields.length) * 100);
+
+            response += `\n📊 **Progress: ${progress}%** (${completedRequired.length}/${requiredFields.length} required fields)`;
+
+            if (progress < 100) {
+                const missingFields = requiredFields.filter(f => !collectedData[f.id]?.value);
+                response += `\n\nStill needed: ${missingFields.slice(0, 3).map(f => f.name).join(', ')}${missingFields.length > 3 ? '...' : ''}`;
+            } else {
+                response += `\n\n🎉 All required fields completed! Please review and submit.`;
+            }
+
+            addAIMessage(response, suggestions.filter(s => s.options).flatMap(s => s.options));
+            updateDataPreview();
+        }
+
+        function parseTextInput(text) {
+            const parsed = [];
+            const textLower = text.toLowerCase();
+
+            // Registration Number patterns
+            const regPatterns = [
+                /(?:reg(?:istration)?\.?\s*(?:no|number|#)?\.?\s*[:：]?\s*)([A-Z0-9]{5,20})/i,
+                /(?:license|business)\s*(?:no|number|#)?\.?\s*[:：]?\s*([A-Z0-9]{5,20})/i,
+                /\b([A-Z]{2,3}[0-9]{6,10})\b/
+            ];
+            for (const pattern of regPatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    parsed.push({ fieldId: 1, fieldName: 'Registration Number', value: match[1], confidence: 'high', source: 'text' });
+                    break;
+                }
+            }
+
+            // Name patterns
+            const namePatterns = [
+                /(?:owner|proprietor|director|manager|name)\s*[:：]?\s*([A-Za-z\s]{2,50})/i,
+                /(?:mr\.?|mrs\.?|ms\.?|dr\.?)\s+([A-Za-z\s]{2,50})/i
+            ];
+            for (const pattern of namePatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    parsed.push({ fieldId: 2, fieldName: 'Owner Name', value: match[1].trim(), confidence: 'high', source: 'text' });
+                    break;
+                }
+            }
+
+            // Phone patterns
+            const phonePatterns = [
+                /(?:phone|tel|mobile|contact)\s*[:：]?\s*([+\d\s\-()]{8,20})/i,
+                /\b(\+?[\d\s\-()]{10,20})\b/
+            ];
+            for (const pattern of phonePatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    parsed.push({ fieldId: 3, fieldName: 'Contact Phone', value: match[1].trim(), confidence: 'medium', source: 'text' });
+                    break;
+                }
+            }
+
+            // Email patterns
+            const emailMatch = text.match(/\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/);
+            if (emailMatch) {
+                parsed.push({ fieldId: 4, fieldName: 'Email Address', value: emailMatch[1], confidence: 'high', source: 'text' });
+            }
+
+            // ID Number patterns
+            const idPatterns = [
+                /(?:passport|id)\s*(?:no|number|#)?\.?\s*[:：]?\s*([A-Z0-9]{6,20})/i,
+                /(?:identification)\s*[:：]?\s*([A-Z0-9]{6,20})/i
+            ];
+            for (const pattern of idPatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    parsed.push({ fieldId: 8, fieldName: 'ID Number', value: match[1], confidence: 'high', source: 'text' });
+                    break;
+                }
+            }
+
+            // Postal Code patterns
+            const postalMatch = text.match(/(?:postal|zip)\s*(?:code)?\s*[:：]?\s*([A-Z0-9\s-]{3,10})/i);
+            if (postalMatch) {
+                parsed.push({ fieldId: 16, fieldName: 'Postal Code', value: postalMatch[1].trim(), confidence: 'high', source: 'text' });
+            }
+
+            // Address patterns
+            const addressPatterns = [
+                /(?:address|location)\s*[:：]?\s*(.{10,200}?)(?:\.|$)/i,
+                /(\d+\s+[A-Za-z\s]+(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)[,.\s].{5,100})/i
+            ];
+            for (const pattern of addressPatterns) {
+                const match = text.match(pattern);
+                if (match) {
+                    parsed.push({ fieldId: 17, fieldName: 'Street Address', value: match[1].trim(), confidence: 'medium', source: 'text' });
+                    break;
+                }
+            }
+
+            // Industry detection from keywords
+            const industryKeywords = {
+                'Retail - Fashion/Footwear': ['shoe', 'footwear', 'fashion', 'clothing', 'apparel', 'boutique'],
+                'Retail - Electronics': ['electronics', 'computer', 'phone', 'gadget', 'tech store'],
+                'Food & Beverage': ['restaurant', 'cafe', 'food', 'beverage', 'catering'],
+                'Healthcare': ['clinic', 'hospital', 'pharmacy', 'medical', 'health'],
+                'Technology': ['software', 'IT', 'tech', 'digital', 'app'],
+                'Manufacturing': ['factory', 'manufacturing', 'production', 'industrial']
+            };
+            for (const [industry, keywords] of Object.entries(industryKeywords)) {
+                if (keywords.some(kw => textLower.includes(kw))) {
+                    parsed.push({ fieldId: 5, fieldName: 'Business Industry', value: industry, confidence: 'medium', source: 'text' });
+                    break;
+                }
+            }
+
+            // Registration type detection
+            const regTypeKeywords = {
+                'Enterprise': ['enterprise', 'corporation', 'corp'],
+                'Partnership': ['partnership', 'partners'],
+                'Sole Proprietorship': ['sole proprietor', 'individual', 'self-employed'],
+                'Limited Liability Company': ['llc', 'limited liability', 'ltd']
+            };
+            for (const [type, keywords] of Object.entries(regTypeKeywords)) {
+                if (keywords.some(kw => textLower.includes(kw))) {
+                    parsed.push({ fieldId: 6, fieldName: 'Registration Type', value: type, confidence: 'medium', source: 'text' });
+                    break;
+                }
+            }
+
+            // ID Type detection
+            if (textLower.includes('passport')) {
+                parsed.push({ fieldId: 7, fieldName: 'ID Type', value: 'Passport', confidence: 'high', source: 'text' });
+            } else if (textLower.includes('driver') || textLower.includes('driving')) {
+                parsed.push({ fieldId: 7, fieldName: 'ID Type', value: 'Driver License', confidence: 'high', source: 'text' });
+            } else if (textLower.includes('national id') || textLower.includes('id card')) {
+                parsed.push({ fieldId: 7, fieldName: 'ID Type', value: 'National ID Card', confidence: 'high', source: 'text' });
+            }
+
+            return parsed;
+        }
+
+        function parseImageUpload(upload) {
+            const parsed = [];
+            const nameLower = upload.name.toLowerCase();
+
+            // Simulate AI image recognition
+            if (nameLower.includes('license') || nameLower.includes('business') || nameLower.includes('registration')) {
+                parsed.push({
+                    fieldId: 9,
+                    fieldName: 'Business License Photo',
+                    value: upload.preview,
+                    confidence: 'high',
+                    source: 'image',
+                    fileName: upload.name
+                });
+                // Simulate extracting data from license
+                parsed.push({ fieldId: 1, fieldName: 'Registration Number', value: 'BL' + Math.random().toString().slice(2, 10), confidence: 'medium', source: 'image-ocr' });
+            } else if (nameLower.includes('interior') || nameLower.includes('inside') || nameLower.includes('shop')) {
+                parsed.push({
+                    fieldId: 10,
+                    fieldName: 'Interior Photo',
+                    value: upload.preview,
+                    confidence: 'high',
+                    source: 'image',
+                    fileName: upload.name
+                });
+            } else if (nameLower.includes('exterior') || nameLower.includes('outside') || nameLower.includes('store')) {
+                parsed.push({
+                    fieldId: 11,
+                    fieldName: 'Exterior Photo',
+                    value: upload.preview,
+                    confidence: 'high',
+                    source: 'image',
+                    fileName: upload.name
+                });
+            } else {
+                // Default to business license if unclear
+                parsed.push({
+                    fieldId: 9,
+                    fieldName: 'Business License Photo',
+                    value: upload.preview,
+                    confidence: 'low',
+                    source: 'image',
+                    fileName: upload.name
+                });
+            }
+
+            return parsed;
+        }
+
+        function parseFileUpload(upload) {
+            const parsed = [];
+            const nameLower = upload.name.toLowerCase();
+
+            if (nameLower.includes('verification') || nameLower.includes('account') || nameLower.includes('bank')) {
+                parsed.push({
+                    fieldId: 12,
+                    fieldName: 'Account Verification Document',
+                    value: upload.name,
+                    confidence: 'high',
+                    source: 'file',
+                    fileName: upload.name
+                });
+            } else if (nameLower.includes('contract') || nameLower.includes('agreement')) {
+                parsed.push({
+                    fieldId: 12,
+                    fieldName: 'Account Verification Document',
+                    value: upload.name,
+                    confidence: 'medium',
+                    source: 'file',
+                    fileName: upload.name
+                });
+            } else {
+                parsed.push({
+                    fieldId: 12,
+                    fieldName: 'Account Verification Document',
+                    value: upload.name,
+                    confidence: 'low',
+                    source: 'file',
+                    fileName: upload.name
+                });
+            }
+
+            return parsed;
+        }
+
+        function generateSuggestions(parsedFields) {
+            const suggestions = [];
+
+            // Check if we can suggest industry
+            const hasIndustry = collectedData[5]?.value || parsedFields.find(f => f.fieldId === 5);
+            if (!hasIndustry) {
+                suggestions.push({
+                    message: 'Please select the business industry',
+                    options: [
+                        { field: '5', value: 'Retail - Fashion/Footwear', label: 'Fashion/Footwear' },
+                        { field: '5', value: 'Food & Beverage', label: 'Food & Beverage' },
+                        { field: '5', value: 'Technology', label: 'Technology' }
+                    ]
+                });
+            }
+
+            // Check registration type
+            const hasRegType = collectedData[6]?.value || parsedFields.find(f => f.fieldId === 6);
+            if (!hasRegType) {
+                suggestions.push({
+                    message: 'Please select the registration type',
+                    options: [
+                        { field: '6', value: 'Enterprise', label: 'Enterprise' },
+                        { field: '6', value: 'Limited Liability Company', label: 'LLC' },
+                        { field: '6', value: 'Sole Proprietorship', label: 'Sole Proprietor' }
+                    ]
+                });
+            }
+
+            return suggestions;
+        }
+
+        function selectOption(fieldId, value) {
+            const config = fieldConfigs.find(f => f.id === parseInt(fieldId));
+            collectedData[parseInt(fieldId)] = {
+                value: value,
+                confidence: 'high',
+                source: 'user-selection'
+            };
+
+            // Mark button as selected
+            event.target.classList.add('selected');
+            event.target.disabled = true;
+
+            showToast(`${config?.name || 'Field'} set to: ${value}`, 'success');
+            updateDataPreview();
+        }
+
+        // ============================================
+        // File Upload Handlers
+        // ============================================
+
+        function triggerImageUpload() {
+            document.getElementById('image-input').click();
+        }
+
+        function triggerFileUpload() {
+            document.getElementById('file-input').click();
+        }
+
+        function handleImageUpload(event) {
+            const files = event.target.files;
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    pendingUploads.push({
+                        type: 'image',
+                        name: file.name,
+                        preview: e.target.result
+                    });
+                    updateUploadPreviews();
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            Array.from(files).forEach(file => {
+                pendingUploads.push({
+                    type: 'file',
+                    name: file.name,
+                    preview: null
+                });
+                updateUploadPreviews();
+            });
+            event.target.value = '';
+        }
+
+        function updateUploadPreviews() {
+            const container = document.getElementById('upload-preview-area');
+            if (pendingUploads.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'flex';
+            container.innerHTML = pendingUploads.map((upload, index) => {
+                if (upload.type === 'image') {
+                    return `
+                        <div class="upload-item">
+                            <img src="${upload.preview}" alt="${upload.name}">
+                            <button class="upload-item-remove" onclick="removeUpload(${index})">✕</button>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="upload-item upload-item-file">
+                            <span>📄</span>
+                            <span>${upload.name.substring(0, 12)}...</span>
+                            <button class="upload-item-remove" onclick="removeUpload(${index})">✕</button>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function removeUpload(index) {
+            pendingUploads.splice(index, 1);
+            updateUploadPreviews();
+        }
+
+        function clearUploadPreviews() {
+            pendingUploads = [];
+            document.getElementById('upload-preview-area').style.display = 'none';
+        }
+
+        function pasteFromClipboard() {
+            navigator.clipboard.readText().then(text => {
+                if (text) {
+                    document.getElementById('chat-input').value = text;
+                    showToast('Text pasted from clipboard', 'success');
+                }
+            }).catch(() => {
+                showToast('Unable to access clipboard', 'error');
+            });
+        }
+
+        // ============================================
+        // Location Picker
+        // ============================================
+
+        function showLocationPicker() {
+            document.getElementById('location-modal').classList.add('active');
+        }
+
+        function closeLocationModal() {
+            document.getElementById('location-modal').classList.remove('active');
+        }
+
+        function updateRegions() {
+            const country = document.getElementById('location-country').value;
+            const regionSelect = document.getElementById('location-region');
+            regionSelect.innerHTML = '<option value="">Select Region</option>';
+
+            if (regionData[country]) {
+                regionData[country].forEach(region => {
+                    regionSelect.innerHTML += `<option value="${region}">${region}</option>`;
+                });
+            }
+        }
+
+        function simulateMapClick() {
+            // Simulate clicking on map
+            const countries = Object.keys(regionData);
+            const randomCountry = countries[Math.floor(Math.random() * countries.length)];
+            const regions = regionData[randomCountry];
+            const randomRegion = regions[Math.floor(Math.random() * regions.length)];
+
+            document.getElementById('location-country').value = randomCountry;
+            updateRegions();
+            document.getElementById('location-region').value = randomRegion;
+            document.getElementById('location-postal').value = Math.random().toString().slice(2, 7);
+
+            showToast('Location selected from map', 'success');
+        }
+
+        function confirmLocation() {
+            const country = document.getElementById('location-country').value;
+            const region = document.getElementById('location-region').value;
+            const postal = document.getElementById('location-postal').value;
+            const address = document.getElementById('location-address').value;
+
+            if (!country) {
+                showToast('Please select a country', 'error');
+                return;
+            }
+
+            // Update collected data
+            const countryName = document.getElementById('location-country').options[document.getElementById('location-country').selectedIndex].text;
+            collectedData[13] = { value: countryName, confidence: 'high', source: 'location-picker' };
+            if (region) collectedData[14] = { value: region, confidence: 'high', source: 'location-picker' };
+            if (postal) collectedData[16] = { value: postal, confidence: 'high', source: 'location-picker' };
+            if (address) collectedData[17] = { value: address, confidence: 'high', source: 'location-picker' };
+
+            closeLocationModal();
+
+            // Add to chat
+            addUserMessage(`📍 Location: ${countryName}${region ? ', ' + region : ''}${postal ? ' ' + postal : ''}`);
+
+            showTypingIndicator();
+            setTimeout(() => {
+                hideTypingIndicator();
+                addAIMessage(`✅ Location information saved:\n• **Country**: ${countryName}\n• **Region**: ${region || 'Not specified'}\n• **Postal Code**: ${postal || 'Not specified'}\n• **Address**: ${address || 'Not specified'}`);
+                updateDataPreview();
+            }, 800);
+        }
+
+        // ============================================
+        // Data Preview Panel
+        // ============================================
+
+        function updateDataPreview() {
+            const container = document.getElementById('data-preview-content');
+            const categories = {
+                'basic': '📋 Basic Information',
+                'business': '🏢 Business Details',
+                'documents': '📄 Documents & Photos',
+                'location': '📍 Location Information'
+            };
+
+            // Calculate progress
+            const requiredFields = fieldConfigs.filter(f => f.required);
+            const completedRequired = requiredFields.filter(f => collectedData[f.id]?.value);
+            const progress = requiredFields.length > 0 ? Math.round((completedRequired.length / requiredFields.length) * 100) : 0;
+
+            let html = `
+                <div class="progress-indicator">
+                    <span>${progress}% Complete</span>
+                    <div class="progress-bar">
+                        <div class="progress-bar-fill" style="width: ${progress}%"></div>
+                    </div>
+                </div>
+            `;
+
+            for (const [catKey, catName] of Object.entries(categories)) {
+                const fields = fieldConfigs.filter(f => f.category === catKey);
+                if (fields.length === 0) continue;
+
+                html += `<div class="preview-section">
+                    <div class="preview-section-title">${catName}</div>`;
+
+                fields.forEach(field => {
+                    const data = collectedData[field.id];
+                    const value = data?.value || '';
+                    const confidence = data?.confidence || '';
+
+                    if (field.type === 'image' && value) {
+                        html += `
+                            <div class="preview-field">
+                                <span class="preview-field-label">${field.name}</span>
+                                <div style="display: flex; align-items: center;">
+                                    <div class="preview-image-item" style="width: 50px; height: 50px;">
+                                        <img src="${value}" alt="${field.name}">
+                                    </div>
+                                    ${getConfidenceBadge(confidence)}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        html += `
+                            <div class="preview-field">
+                                <span class="preview-field-label">${field.name}${field.required ? ' *' : ''}</span>
+                                <div style="display: flex; align-items: center;">
+                                    <span class="preview-field-value ${value ? (confidence === 'high' ? 'success' : '') : 'empty'}">
+                                        ${value || 'Not provided'}
+                                    </span>
+                                    ${value ? getConfidenceBadge(confidence) : ''}
+                                    <button class="preview-field-edit" onclick="openEditModal(${field.id})" title="Edit">✏️</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                html += '</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function getConfidenceBadge(confidence) {
+            if (!confidence) return '';
+            const classes = {
+                'high': 'confidence-high',
+                'medium': 'confidence-medium',
+                'low': 'confidence-low'
+            };
+            const labels = {
+                'high': 'High',
+                'medium': 'Medium',
+                'low': 'Low'
+            };
+            return `<span class="confidence-badge ${classes[confidence]}">${labels[confidence]}</span>`;
+        }
+
+        // ============================================
+        // Edit Modal
+        // ============================================
+
+        function openEditModal(fieldId) {
+            const field = fieldConfigs.find(f => f.id === fieldId);
+            if (!field) return;
+
+            currentEditField = fieldId;
+            document.getElementById('edit-modal-title').textContent = `Edit ${field.name}`;
+            document.getElementById('edit-modal-label').textContent = field.name;
+
+            const input = document.getElementById('edit-modal-input');
+            const select = document.getElementById('edit-modal-select');
+
+            if (field.type === 'select' && field.options) {
+                input.style.display = 'none';
+                select.style.display = 'block';
+                select.innerHTML = '<option value="">Select...</option>' +
+                    field.options.map(opt => `<option value="${opt}" ${collectedData[fieldId]?.value === opt ? 'selected' : ''}>${opt}</option>`).join('');
+            } else {
+                input.style.display = 'block';
+                select.style.display = 'none';
+                input.value = collectedData[fieldId]?.value || '';
+            }
+
+            document.getElementById('edit-modal').classList.add('active');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('active');
+            currentEditField = null;
+        }
+
+        function confirmEdit() {
+            if (!currentEditField) return;
+
+            const field = fieldConfigs.find(f => f.id === currentEditField);
+            const input = document.getElementById('edit-modal-input');
+            const select = document.getElementById('edit-modal-select');
+
+            const value = field.type === 'select' && field.options ? select.value : input.value;
+
+            if (value) {
+                collectedData[currentEditField] = {
+                    value: value,
+                    confidence: 'high',
+                    source: 'manual-edit'
+                };
+                showToast(`${field.name} updated`, 'success');
+            } else {
+                delete collectedData[currentEditField];
+                showToast(`${field.name} cleared`, 'warning');
+            }
+
+            closeEditModal();
+            updateDataPreview();
+        }
+
+        // ============================================
+        // Submit & Clear
+        // ============================================
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all collected data?')) {
+                collectedData = {};
+                updateDataPreview();
+
+                // Clear chat
+                document.getElementById('chat-messages').innerHTML = '';
+                initChat();
+
+                showToast('All data cleared', 'warning');
+            }
+        }
+
+        function submitData() {
+            // Validate required fields
+            const requiredFields = fieldConfigs.filter(f => f.required);
+            const missingFields = requiredFields.filter(f => !collectedData[f.id]?.value);
+
+            if (missingFields.length > 0) {
+                showToast(`Missing required fields: ${missingFields.map(f => f.name).join(', ')}`, 'error');
+                return;
+            }
+
+            // Simulate submission
+            showToast('Submitting to CRM...', 'success');
+
+            setTimeout(() => {
+                // Create summary
+                let summary = 'Data submitted successfully!\n\n';
+                fieldConfigs.forEach(field => {
+                    if (collectedData[field.id]?.value) {
+                        summary += `${field.name}: ${collectedData[field.id].value}\n`;
+                    }
+                });
+
+                alert(summary);
+
+                // Clear after submit
+                collectedData = {};
+                updateDataPreview();
+                document.getElementById('chat-messages').innerHTML = '';
+                initChat();
+
+                addAIMessage('🎉 Customer information has been successfully submitted to CRM! Ready to collect new customer data.');
+            }, 1500);
+        }
+
+        // ============================================
+        // Toast Notifications
+        // ============================================
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const icons = {
+                'success': '✅',
+                'error': '❌',
+                'warning': '⚠️'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type]}</span>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ============================================
+        // Initialization
+        // ============================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFieldList();
+            initChat();
+            updateDataPreview();
+
+            // Select first field by default
+            if (fieldConfigs.length > 0) {
+                selectField(fieldConfigs[0].id);
+            }
+        });
+    </script>
+</body>
+</html>
